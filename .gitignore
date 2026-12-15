@@ -1,0 +1,19 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# ChromaDB
+**/_chroma_db/
+
+# OS files
+.DS_Store
+Thumbs.db

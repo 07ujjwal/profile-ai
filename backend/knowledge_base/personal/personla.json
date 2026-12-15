@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "profile": {
+    "name": "Ujjwal Kumar Singh",
+    "document_type": "personal_info_hobbies_interests_extracurricular",
+    "purpose": "Portfolio RAG knowledge source containing personal profile, hobbies, interests, extracurricular activities, and sports"
+  },
+  "personal_information": {
+    "full_name": "Ujjwal Kumar Singh",
+    "location": {
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "source": "User context"
+    },
+    "professional_identity": [
+      "Gen AI and RPA Developer",
+      "Computer Science and Engineering graduate"
+    ],
+    "education_summary": {
+      "degree": "Bachelor of Technology",
+      "field": "Computer Science and Engineering",
+      "institution": "Birla Institute of Technology, Mesra",
+      "CGPA": 7.72,
+      "graduation_year": 2025
+    }
+  },
+  "hobbies": [
+    {
+      "name": "Watching anime",
+      "examples": [
+        "Bleach"
+      ],
+      "source": "Previously shared by user"
+    },
+    {
+      "name": "Travel and exploration",
+      "details": "Interest in exploring destinations and planning trips.",
+      "source": "Previously shared by user"
+    },
+    {
+      "name": "Listening to music",
+      "source": "Previously shared by user"
+    }
+  ],
+  "interests": [
+    {
+      "area": "Generative AI and Agentic AI",
+      "details": "Learning and developing AI-powered applications and agents.",
+      "source": "User's stated learning and career interests"
+    },
+    {
+      "area": "Python and backend development",
+      "details": "Building backend-heavy projects and improving Python development skills.",
+      "source": "User's stated project and career interests"
+    },
+    {
+      "area": "RPA and browser automation",
+      "details": "Enterprise process automation and browser automation using tools such as Playwright.",
+      "source": "User's stated professional interests"
+    },
+    {
+      "area": "Data analytics",
+      "details": "Interest in using NumPy and pandas for data analysis and project development.",
+      "source": "User's stated project interests"
+    },
+    {
+      "area": "Technology and software engineering",
+      "details": "Developing portfolio projects and learning modern software technologies.",
+      "source": "User's stated interests"
+    }
+  ],
+  "extracurricular_activities": [
+    {
+      "organization": "Directing Rural India towards Social and Technological Integration",
+      "role": "Content Co-Lead",
+      "dates": {
+        "start": "July 2022",
+        "end": "Present"
+      },
+      "activities_and_contributions": [
+        "Led a team of more than 10 individuals coordinating rural welfare initiatives.",
+        "Contributed to initiatives that positively impacted over 100 families.",
+        "Organized workshops to educate rural communities about technological advancements."
+      ],
+      "source": "Uploaded resume"
+    },
+    {
+      "organization": "ACM, Association for Computing Machinery, BIT Mesra",
+      "role": "Content Lead and Treasurer",
+      "dates": {
+        "start": "September 2022",
+        "end": "October 2023"
+      },
+      "activities_and_contributions": [
+        "Managed a team of six content writers.",
+        "Oversaw the creation of technical and non-technical content.",
+        "Helped organize and manage budgets for tech events and hackathons."
+      ],
+      "source": "Uploaded resume"
+    }
+  ],
+  "sports": {
+    "participation": [],
+    "achievements": [],
+    "note": "Specific sports, participation, and achievements have not yet been provided. Add verified details rather than assuming."
+  },
+  "additional_profile_notes": [
+    "Sports participation and achievements are currently unspecified.",
+    "Personal details such as date of birth were omitted because source documents contain conflicting values."
+  ]
+}

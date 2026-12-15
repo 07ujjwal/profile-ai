@@ -1,0 +1,21 @@
+# Virtual environment
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Vector database
+knowledge_base/chroma_db/
+knowledge_base/github/
+
+# IDE
+.vscode/
+
+# Logs
+*.log
