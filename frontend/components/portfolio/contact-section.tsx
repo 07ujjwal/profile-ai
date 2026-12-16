@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -14,19 +15,12 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-
-interface ContactFormData {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
+import { sendContactMessage } from "@/lib/api/contact";
+import type { ContactRequest } from "@/types";
 
 type SubmissionStatus = "idle" | "loading" | "success" | "error";
 
-const initialFormData: ContactFormData = {
+const initialFormData: ContactRequest = {
   name: "",
   email: "",
   subject: "",
@@ -34,8 +28,7 @@ const initialFormData: ContactFormData = {
 };
 
 export default function ContactSection() {
-  const [formData, setFormData] =
-    useState<ContactFormData>(initialFormData);
+  const [formData, setFormData] = useState<ContactRequest>(initialFormData);
 
   const [status, setStatus] = useState<SubmissionStatus>("idle");
   const [statusMessage, setStatusMessage] = useState("");
@@ -67,28 +60,7 @@ export default function ContactSection() {
     setStatusMessage("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/contact`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const result = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        const message =
-          result?.detail ||
-          result?.message ||
-         `Request failed with status ${response.status}`;
-
-        throw new Error(
-          typeof message === "string"
-            ? message
-            : "Unable to send your message."
-        );
-      }
+      const result = await sendContactMessage(formData);
 
       setStatus("success");
       setStatusMessage(
@@ -268,7 +240,8 @@ export default function ContactSection() {
                       value={formData.name}
                       onChange={handleChange}
                       required
-                      maxLength={100}
+                      minLength={2}
+                      maxLength={80}
                       className="w-full rounded-xl border border-white/10 bg-[#080d1c]/80 py-3.5 pl-11 pr-4 text-sm text-white outline-none transition-all placeholder:text-slate-600 focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/10"
                     />
                   </div>
@@ -322,7 +295,7 @@ export default function ContactSection() {
                   onChange={handleChange}
                   required
                   minLength={3}
-                  maxLength={200}
+                  maxLength={120}
                   className="w-full rounded-xl border border-white/10 bg-[#080d1c]/80 px-4 py-3.5 text-sm text-white outline-none transition-all placeholder:text-slate-600 focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/10"
                 />
               </div>
@@ -344,13 +317,13 @@ export default function ContactSection() {
                   value={formData.message}
                   onChange={handleChange}
                   required
-                  minLength={3}
-                  maxLength={5000}
+                  minLength={10}
+                  maxLength={3000}
                   className="w-full resize-none rounded-xl border border-white/10 bg-[#080d1c]/80 px-4 py-3.5 text-sm leading-6 text-white outline-none transition-all placeholder:text-slate-600 focus:border-cyan-400/50 focus:ring-2 focus:ring-cyan-400/10"
                 />
 
                 <p className="mt-2 text-right text-xs text-slate-600">
-                  {formData.message.length}/5000
+                  {formData.message.length}/3000
                 </p>
               </div>
 

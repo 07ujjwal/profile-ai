@@ -2,112 +2,32 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { useCallback } from "react";
 import {
   ArrowUpRight,
   BrainCircuit,
-  Bot,
-  Database,
   ExternalLink,
   Terminal,
-  ShieldCheck,
   Workflow,
   Sparkles,
 } from "lucide-react";
+import { getProjectSkills, getProjects } from "@/lib/api/projects";
+import ApiState from "@/components/ui/api-state";
+import { useApiResource } from "@/lib/use-api-resource";
+import type { Project } from "@/types";
 
-type Project = {
-  id: string;
-  name: string;
-  classification: string;
-  status: string;
-  statusColor: string;
-  description: string;
-  capabilities: string[];
-  technologies: string[];
-  icon: typeof BrainCircuit;
-  accent: string;
-  glow: string;
-  githubUrl?: string;
-  demoUrl?: string;
-};
+const loadProjects = () => getProjects({ limit: 100 });
 
-const projects: Project[] = [
-  {
-    id: "01",
-    name: "PROFILE AI",
-    classification: "RAG INTELLIGENCE SYSTEM",
-    status: "BACKEND IMPLEMENTED",
-    statusColor: "text-green-300 border-green-400/20 bg-green-400/5",
-    description:
-      "An AI-powered portfolio intelligence system that uses Retrieval-Augmented Generation to answer questions about my profile, technical skills, projects, and professional background.",
-    capabilities: [
-      "Knowledge retrieval using vector search",
-      "Context-aware LLM responses",
-      "Portfolio knowledge ingestion",
-      "Conversational AI interface",
-    ],
-    technologies: ["Python", "FastAPI", "RAG", "LLM", "Vector DB"],
-    icon: BrainCircuit,
-    accent: "text-cyan-300",
-    glow: "from-cyan-500/15 via-blue-500/5 to-transparent",
-  },
-  {
-    id: "02",
-    name: "AGENTOPS ENTERPRISE",
-    classification: "AGENTIC AI PLATFORM",
-    status: "FLAGSHIP PROJECT",
-    statusColor: "text-purple-300 border-purple-400/20 bg-purple-400/5",
-    description:
-      "A proposed enterprise-oriented agentic AI operations platform designed to orchestrate intelligent workflows, monitor execution, and coordinate AI agents.",
-    capabilities: [
-      "Multi-agent workflow orchestration",
-      "Execution monitoring and tracing",
-      "Tool calling and task routing",
-      "Human-in-the-loop controls",
-    ],
-    technologies: ["Python", "LangGraph", "FastAPI", "LLM", "Docker"],
-    icon: Bot,
-    accent: "text-purple-300",
-    glow: "from-purple-500/15 via-blue-500/5 to-transparent",
-  },
-  {
-    id: "03",
-    name: "RECONPILOT AI",
-    classification: "AI OPERATIONS ANALYST",
-    status: "PLANNED",
-    statusColor: "text-amber-300 border-amber-400/20 bg-amber-400/5",
-    description:
-      "An AI-assisted reconciliation and operations analysis project aimed at comparing data records, identifying discrepancies, and generating actionable summaries.",
-    capabilities: [
-      "Data reconciliation workflows",
-      "Discrepancy identification",
-      "Structured analysis reports",
-      "LLM-powered explanations",
-    ],
-    technologies: ["Python", "Pandas", "FastAPI", "RAG", "SQL"],
-    icon: Database,
-    accent: "text-amber-300",
-    glow: "from-amber-500/10 via-orange-500/5 to-transparent",
-  },
-  {
-    id: "04",
-    name: "AUTONOMOUS QA AGENT",
-    classification: "API TESTING & AUTOMATION",
-    status: "PLANNED",
-    statusColor: "text-blue-300 border-blue-400/20 bg-blue-400/5",
-    description:
-      "An AI-driven testing concept for analyzing API specifications, generating test scenarios, executing tests, and summarizing failures.",
-    capabilities: [
-      "API specification analysis",
-      "Automated test case generation",
-      "Test execution and validation",
-      "Failure analysis and reporting",
-    ],
-    technologies: ["Python", "Playwright", "FastAPI", "LLM", "Pytest"],
-    icon: ShieldCheck,
-    accent: "text-blue-300",
-    glow: "from-blue-500/15 via-cyan-500/5 to-transparent",
-  },
-];
+function getStatusClass(status: string) {
+  const normalized = status.toLowerCase();
+  if (normalized === "completed" || normalized === "active") {
+    return "text-green-300 border-green-400/20 bg-green-400/5";
+  }
+  if (normalized === "planned") {
+    return "text-amber-300 border-amber-400/20 bg-amber-400/5";
+  }
+  return "text-cyan-300 border-cyan-400/20 bg-cyan-400/5";
+}
 
 function ProjectCard({
   project,
@@ -117,7 +37,14 @@ function ProjectCard({
   index: number;
 }) {
   const reduceMotion = useReducedMotion();
-  const Icon = project.icon;
+  const loadProjectSkills = useCallback(
+    () => getProjectSkills(project.id),
+    [project.id],
+  );
+  const projectSkills = useApiResource(loadProjectSkills);
+  const Icon = BrainCircuit;
+  const ordinal = String(index + 1).padStart(2, "0");
+  const status = project.status.replace(/_/g, " ").toUpperCase();
 
   return (
     <motion.article
@@ -133,23 +60,21 @@ function ProjectCard({
     >
       {/* Ambient card glow */}
       <div
-        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${project.glow} opacity-70 transition-opacity duration-500 group-hover:opacity-100`}
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-cyan-500/15 via-blue-500/5 to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
       />
 
       {/* Top accent */}
       <div className="relative flex items-center justify-between border-b border-cyan-400/10 px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="font-mono text-xs text-slate-500">
-            MISSION_{project.id}
-          </span>
+          <span className="font-mono text-xs text-slate-500">MISSION_{ordinal}</span>
 
           <span className="h-px w-8 bg-cyan-400/20" />
         </div>
 
         <span
-          className={`rounded-full border px-2.5 py-1 font-mono text-[8px] tracking-widest sm:text-[9px] ${project.statusColor}`}
+          className={`rounded-full border px-2.5 py-1 font-mono text-[8px] tracking-widest sm:text-[9px] ${getStatusClass(project.status)}`}
         >
-          {project.status}
+          {status}
         </span>
       </div>
 
@@ -158,7 +83,7 @@ function ProjectCard({
         <div className="mb-6 flex items-center justify-between">
           <motion.div
             whileHover={reduceMotion ? {} : { rotate: 8, scale: 1.08 }}
-            className={`flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/20 bg-slate-950/50 ${project.accent}`}
+            className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/20 bg-slate-950/50 text-cyan-300"
           >
             <Icon className="h-7 w-7" />
           </motion.div>
@@ -170,55 +95,64 @@ function ProjectCard({
         </div>
 
         {/* Title */}
-        <p className="mb-3 font-mono text-[9px] tracking-[0.2em] text-cyan-400/70">
-          {project.classification}
-        </p>
-
-        <h3 className="text-xl font-black tracking-tight text-white sm:text-2xl">
-          {project.name}
-        </h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-xl font-black tracking-tight text-white sm:text-2xl">
+            {project.title}
+          </h3>
+          {project.featured && (
+            <span className="shrink-0 rounded-full border border-purple-400/20 bg-purple-400/5 px-2 py-1 font-mono text-[8px] tracking-widest text-purple-300">
+              FEATURED
+            </span>
+          )}
+        </div>
 
         {/* Description */}
-        <p className="mt-4 text-xs leading-6 text-slate-400 sm:text-sm sm:leading-7">
+        <p className="mt-3 text-xs font-medium leading-6 text-cyan-100/80 sm:text-sm">
+          {project.summary}
+        </p>
+        <p className="mt-2 text-xs leading-6 text-slate-400 sm:text-sm sm:leading-7">
           {project.description}
         </p>
 
-        {/* Capabilities */}
-        <div className="mt-6">
-          <p className="mb-3 font-mono text-[9px] tracking-[0.2em] text-slate-500">
-            CORE CAPABILITIES
-          </p>
-
-          <ul className="space-y-2.5">
-            {project.capabilities.map((capability) => (
-              <li
-                key={capability}
-                className="flex items-start gap-2.5 text-xs text-slate-400"
-              >
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]" />
-                {capability}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Technology Tags */}
-        <div className="mt-6 flex flex-wrap gap-2">
-          {project.technologies.map((technology) => (
-            <span
-              key={technology}
-              className="rounded-lg border border-slate-700/50 bg-slate-950/40 px-2.5 py-1.5 font-mono text-[9px] tracking-wider text-slate-400 transition-colors group-hover:border-cyan-400/20 group-hover:text-cyan-200"
+        <p className="mt-5 font-mono text-[9px] tracking-widest text-slate-600">
+          RECORD_{project.id} / {project.slug}
+        </p>
+        {projectSkills.status === "success" &&
+          projectSkills.data.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {projectSkills.data.map((skill) => (
+                <span
+                  key={skill.id}
+                  className="rounded-lg border border-slate-700/50 bg-slate-950/40 px-2.5 py-1.5 font-mono text-[9px] tracking-wider text-slate-400"
+                >
+                  {skill.name}
+                </span>
+              ))}
+            </div>
+          )}
+        {projectSkills.status === "error" && (
+          <div className="mt-3 flex items-center gap-2 text-[10px] text-amber-300">
+            <span role="status">Project skills could not be loaded.</span>
+            <button
+              type="button"
+              onClick={projectSkills.retry}
+              className="underline underline-offset-2"
             >
-              {technology}
-            </span>
-          ))}
-        </div>
+              Retry
+            </button>
+          </div>
+        )}
+        {projectSkills.status === "loading" && (
+          <p role="status" className="mt-3 text-[10px] text-slate-500">
+            Loading linked skills...
+          </p>
+        )}
 
         {/* Action Buttons */}
         <div className="mt-auto flex gap-3 border-t border-slate-700/30 pt-6">
-          {project.githubUrl ? (
+          {project.repository_url ? (
             <motion.a
-              href={project.githubUrl}
+              href={project.repository_url}
               target="_blank"
               rel="noopener noreferrer"
               whileHover={reduceMotion ? {} : { scale: 1.03 }}
@@ -233,9 +167,9 @@ function ProjectCard({
             </div>
           )}
 
-          {project.demoUrl ? (
+          {project.live_url ? (
             <motion.a
-              href={project.demoUrl}
+              href={project.live_url}
               target="_blank"
               rel="noopener noreferrer"
               whileHover={reduceMotion ? {} : { scale: 1.03 }}
@@ -257,6 +191,8 @@ function ProjectCard({
 }
 
 export default function ProjectsSection() {
+  const projectsState = useApiResource(loadProjects);
+
   return (
     <section
       id="projects"
@@ -284,7 +220,7 @@ export default function ProjectsSection() {
           </div>
 
           <h2 className="text-3xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-            FEATURED{" "}
+            PORTFOLIO{" "}
             <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent">
               PROJECTS
             </span>
@@ -318,17 +254,36 @@ export default function ProjectsSection() {
             <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
 
             <span className="font-mono text-[10px] tracking-widest text-cyan-300">
-              {projects.length} MISSIONS REGISTERED
+              {projectsState.status === "success"
+                ? `${projectsState.data.length} MISSIONS REGISTERED`
+                : "SYNCING PROJECT RECORDS"}
             </span>
           </div>
         </div>
 
         {/* Project Cards */}
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((project, index) => (
-            <ProjectCard key={project.id} project={project} index={index} />
+        {projectsState.status === "loading" && (
+          <ApiState status="loading" />
+        )}
+        {projectsState.status === "error" && (
+          <ApiState
+            status="error"
+            message={projectsState.message}
+            onRetry={projectsState.retry}
+          />
+        )}
+        {projectsState.status === "success" &&
+          (projectsState.data.length === 0 ? (
+            <div className="neon-glass rounded-2xl p-8 text-center text-sm text-slate-400">
+              No project records are available yet.
+            </div>
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {projectsState.data.map((project, index) => (
+                <ProjectCard key={project.id} project={project} index={index} />
+              ))}
+            </div>
           ))}
-        </div>
 
         {/* Footer */}
         <motion.div

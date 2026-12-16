@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin_csrf
 from app.schemas.experience import (
     ExperienceCreate,
     ExperienceUpdate,
@@ -20,7 +21,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=ExperienceResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def create_experience(
     data: ExperienceCreate,
@@ -52,7 +54,11 @@ def get_experience(
 
 
 # UPDATE
-@router.put("/{experience_id}", response_model=ExperienceResponse)
+@router.put(
+    "/{experience_id}",
+    response_model=ExperienceResponse,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def update_experience(
     experience_id: int,
     data: ExperienceUpdate,
@@ -69,7 +75,11 @@ def update_experience(
 
 
 # DELETE
-@router.delete("/{experience_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{experience_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def delete_experience(
     experience_id: int,
     db: Session = Depends(get_db)

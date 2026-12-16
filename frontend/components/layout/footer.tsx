@@ -29,6 +29,8 @@ const navigationLinks = [
   { label: "Skills", href: "#skills" },
   { label: "Projects", href: "#projects" },
   { label: "Experience", href: "#experience" },
+  { label: "Education", href: "#education" },
+  { label: "Certifications", href: "#certifications" },
   { label: "AI Assistant", href: "#ai-assistant" },
   { label: "Contact", href: "#contact" },
 ];

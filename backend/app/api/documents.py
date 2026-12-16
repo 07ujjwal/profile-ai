@@ -13,6 +13,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin, require_admin_csrf
 from app.schemas.document import DocumentResponse
 from app.services import document_service
 
@@ -20,6 +21,7 @@ from app.services import document_service
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
+    dependencies=[Depends(require_admin)],
 )
 
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
@@ -30,6 +32,7 @@ MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
     "/upload",
     response_model=DocumentResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 async def upload_document(
     title: str = Form(...),
@@ -105,6 +108,7 @@ def get_document(
 @router.delete(
     "/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def delete_document(
     document_id: int,

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin_csrf
 from app.schemas.skill import SkillCreate, SkillUpdate, SkillResponse
 from app.services import skill_service
 
@@ -19,6 +20,7 @@ router = APIRouter(
     "/",
     response_model=SkillResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def create_skill(
     skill_data: SkillCreate,
@@ -72,7 +74,11 @@ def get_skill(
 
 
 # UPDATE SKILL
-@router.put("/{skill_id}", response_model=SkillResponse)
+@router.put(
+    "/{skill_id}",
+    response_model=SkillResponse,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def update_skill(
     skill_id: int,
     skill_data: SkillUpdate,
@@ -102,7 +108,11 @@ def update_skill(
 
 
 # DELETE SKILL
-@router.delete("/{skill_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{skill_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def delete_skill(
     skill_id: int,
     db: Session = Depends(get_db),

@@ -1,11 +1,13 @@
 
-import json
+import logging
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from langchain_core.documents import Document
 from langchain_community.document_loaders import PyPDFLoader
 
+from app.core.config import settings
 from app.db.database import SessionLocal
 from app.models import (
     Project,
@@ -15,6 +17,10 @@ from app.models import (
     Certification,
     Document as DocumentModel,
 )
+from app.rag.processing.context import format_portfolio_record
+
+
+logger = logging.getLogger(__name__)
 
 
 class KnowledgeBaseLoader:
@@ -44,6 +50,23 @@ class KnowledgeBaseLoader:
             ".env", ".env.local", ".env.production",
         }
 
+    def load_profile_document(self) -> Document:
+        owner_name = settings.PORTFOLIO_OWNER_NAME.strip()
+        return Document(
+            page_content=(
+                f"Portfolio owner: {owner_name}.\n"
+                f"{owner_name} is the person this portfolio represents. "
+                "The portfolio documents the owner's projects, skills, "
+                "professional experience, education, and certifications."
+            ),
+            metadata={
+                "source": "profile",
+                "source_type": "profile",
+                "category": "profile",
+                "title": owner_name,
+            },
+        )
+
     # --------------------------------------------------
     # 1. LOAD STRUCTURED DATA FROM POSTGRESQL
     # --------------------------------------------------
@@ -64,32 +87,41 @@ class KnowledgeBaseLoader:
 
         try:
             for category, model in model_mapping:
-
-                records = db.scalars(
-                    select(model)
-                ).all()
+                statement = select(model)
+                if category in {"projects", "experience"}:
+                    statement = statement.options(
+                        selectinload(model.skills)
+                    )
+                records = db.scalars(statement).all()
 
                 for record in records:
-
-                    # Convert ORM columns into a dictionary.
                     record_data = {
                         column.name: getattr(record, column.name)
                         for column in model.__table__.columns
                     }
-
-                    content = json.dumps(
+                    if category in {"projects", "experience"}:
+                        record_data["skills"] = [
+                            skill.name for skill in record.skills
+                        ]
+                    content = format_portfolio_record(
+                        category,
                         record_data,
-                        indent=2,
-                        ensure_ascii=False,
-                        default=str,
                     )
 
                     record_id = getattr(record, "id", None)
+                    title_field = {
+                        "projects": "title",
+                        "skills": "name",
+                        "experience": "role",
+                        "education": "degree",
+                        "certifications": "name",
+                    }[category]
 
                     metadata = {
                         "source": "postgresql",
                         "source_type": category,
                         "category": category,
+                        "title": str(record_data.get(title_field, "")),
                         "record_id": str(record_id)
                         if record_id is not None else "",
                     }
@@ -101,13 +133,14 @@ class KnowledgeBaseLoader:
                         )
                     )
 
-                print(
-                    f"Loaded {len(records)} PostgreSQL records "
-                    f"from {category}"
+                logger.info(
+                    "Loaded %d PostgreSQL records from %s",
+                    len(records),
+                    category,
                 )
 
-        except Exception as error:
-            print(f"PostgreSQL loading failed: {error}")
+        except Exception:
+            logger.exception("PostgreSQL knowledge-base loading failed")
             raise
 
         finally:
@@ -138,10 +171,9 @@ class KnowledgeBaseLoader:
                 pdf_path = Path(record.file_path)
 
                 if not pdf_path.exists():
-                    print(
-                        f"Uploaded PDF not found: {record.filename}"
+                    raise FileNotFoundError(
+                        f"Uploaded PDF is missing: {record.filename}"
                     )
-                    continue
 
                 try:
                     pdf_loader = PyPDFLoader(str(pdf_path))
@@ -160,19 +192,23 @@ class KnowledgeBaseLoader:
 
                     documents.extend(pdf_documents)
 
-                    print(
-                        f"Loaded uploaded PDF: {record.filename} "
-                        f"({len(pdf_documents)} pages)"
+                    logger.info(
+                        "Loaded uploaded PDF %s (%d pages)",
+                        record.filename,
+                        len(pdf_documents),
                     )
 
                 except Exception as error:
-                    print(
-                        f"Failed to load uploaded PDF "
-                        f"{record.filename}: {error}"
+                    logger.exception(
+                        "Failed to load uploaded PDF %s",
+                        record.filename,
                     )
+                    raise RuntimeError(
+                        f"Failed to load uploaded PDF: {record.filename}"
+                    ) from error
 
-        except Exception as error:
-            print(f"Uploaded PDF loading failed: {error}")
+        except Exception:
+            logger.exception("Uploaded PDF knowledge-base loading failed")
             raise
 
         finally:
@@ -189,7 +225,7 @@ class KnowledgeBaseLoader:
         documents = []
 
         if not self.github_raw_path.exists():
-            print("GitHub raw directory not found.")
+            logger.info("GitHub raw directory not found.")
             return documents
 
         for file_path in self.github_raw_path.rglob("*"):
@@ -250,10 +286,13 @@ class KnowledgeBaseLoader:
                     )
                 )
 
-                print(f"Loaded GitHub file: {relative_path}")
+                logger.debug("Loaded GitHub file %s", relative_path)
 
             except Exception as error:
-                print(f"Failed to load {file_path}: {error}")
+                logger.exception("Failed to load GitHub source %s", file_path)
+                raise RuntimeError(
+                    f"Failed to load GitHub source: {file_path}"
+                ) from error
 
         return documents
 
@@ -275,12 +314,14 @@ class KnowledgeBaseLoader:
         github_documents = self.load_github_documents()
 
         documents = (
-            postgres_documents
+            [self.load_profile_document()]
+            + postgres_documents
             + uploaded_pdf_documents
             + github_documents
         )
 
         print("\n========== LOADING SUMMARY ==========")
+        print("Profile documents: 1")
         print(
             f"PostgreSQL records: {len(postgres_documents)}"
         )

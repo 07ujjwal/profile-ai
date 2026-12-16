@@ -2,6 +2,7 @@
 
 from langchain_core.output_parsers import StrOutputParser
 
+from app.core.config import settings
 from app.rag.processing.context import (
     format_documents,
     format_history,
@@ -28,8 +29,9 @@ generation_chain = (
 # --------------------------------------------------
 
 NO_CONTEXT_ANSWER = (
-    "I couldn't find enough information in Ujjwal's "
-    "portfolio to answer that accurately. You could "
+    f"I couldn't find enough information in "
+    f"{settings.PORTFOLIO_OWNER_NAME}'s portfolio to answer that accurately. "
+    "You could "
     "try asking about a documented project, skill, "
     "or experience."
 )
@@ -49,7 +51,7 @@ def generate_answer(
     """
 
     # Step 1: Retrieve relevant documents
-    documents = retrieve_documents(query)
+    documents = retrieve_documents(query, history=history)
 
     # Step 2: Format retrieved context
     context = format_documents(documents)
@@ -58,16 +60,19 @@ def generate_answer(
         return NO_CONTEXT_ANSWER
 
     # Step 3: Format conversation history
-    history_text = format_history(history)
+    history_messages = format_history(history)
 
     # Step 4: Generate answer using LLM
     answer = generation_chain.invoke(
         {
-            "history": history_text,
+            "history": history_messages,
             "context": context,
             "question": query.strip(),
         }
     )
 
-    # Step 5: Return cleaned answer
-    return answer.strip()
+    answer = answer.strip()
+    if not answer:
+        raise RuntimeError("The language model returned an empty answer.")
+
+    return answer

@@ -1,29 +1,24 @@
 
-from backend.app.rag.indexing.vector_store import get_vector_store
+from backend.app.rag.retrieval.retriever import (
+    retrieve_documents as retrieve_portfolio_documents,
+)
 
 
 def retrieve_documents(query: str):
-    vector_store = get_vector_store()
-
-    results = vector_store.similarity_search_with_relevance_scores(
-        query,
-        k=4
-    )
+    documents = retrieve_portfolio_documents(query)
 
     print("\n========== RETRIEVAL RESULTS ==========")
-    print(f"User query: {query}")
-    print(f"Documents retrieved: {len(results)}")
+    print(f"Documents retrieved: {len(documents)}")
 
-    for index, (document, score) in enumerate(results, start=1):
+    for index, document in enumerate(documents, start=1):
         print(f"\n----- Result {index} -----")
-        print(f"Relevance Score: {score:.4f}")
         print(f"Source: {document.metadata.get('file_path')}")
         print(f"Category: {document.metadata.get('category')}")
 
         print("\nContent:")
         print(document.page_content)
 
-    return [document for document, score in results]
+    return documents
 
 
 def main():
