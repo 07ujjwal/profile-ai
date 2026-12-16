@@ -4,8 +4,6 @@
 import { motion, useReducedMotion } from "motion/react";
 import {
   User,
-  BriefcaseBusiness,
-  GraduationCap,
   BrainCircuit,
   Code2,
   Database,
@@ -13,57 +11,37 @@ import {
   ArrowUpRight,
   Cpu,
 } from "lucide-react";
+import ApiState from "@/components/ui/api-state";
+import { getSkills } from "@/lib/api/skills";
+import { useApiResource } from "@/lib/use-api-resource";
+import type { Skill } from "@/types";
 
-const profileCards = [
-  {
-    icon: Code2,
-    title: "BACKEND ENGINEERING",
-    description: "Python, FastAPI, REST APIs, SQL",
-    color: "text-cyan-300",
-  },
-  {
-    icon: BrainCircuit,
-    title: "GENERATIVE AI",
-    description: "RAG, LangChain, LLM integrations",
-    color: "text-blue-300",
-  },
-  {
-    icon: Workflow,
-    title: "AUTOMATION",
-    description: "Enterprise RPA and workflow design",
-    color: "text-purple-300",
-  },
-  {
-    icon: Database,
-    title: "DATA PROCESSING",
-    description: "NumPy, Pandas, vector databases",
-    color: "text-teal-300",
-  },
-];
+const loadSkills = () => getSkills({ limit: 200 });
 
-const timeline = [
-  {
-    icon: BriefcaseBusiness,
-    type: "PROFESSIONAL EXPERIENCE",
-    title: "Enterprise Automation",
-    organization: "Wipro",
-    period: "CURRENT",
-    description:
-      "Working with enterprise automation solutions, process workflows, and application integrations.",
-  },
-  {
-    icon: GraduationCap,
-    type: "EDUCATION",
-    title: "B.Tech — Computer Science",
-    organization: "BIT Mesra, Ranchi Jharkhand",
-    period: "2021 — 2025",
-    description:
-      "Built a foundation in software engineering, programming, databases, and computer science fundamentals.",
-  },
-];
+function getCategoryPresentation(category: string) {
+  const normalized = category.toLowerCase();
+  if (normalized.includes("ai") || normalized.includes("ml")) {
+    return { icon: BrainCircuit, color: "text-blue-300" };
+  }
+  if (normalized.includes("data") || normalized.includes("database")) {
+    return { icon: Database, color: "text-teal-300" };
+  }
+  if (normalized.includes("automation")) {
+    return { icon: Workflow, color: "text-purple-300" };
+  }
+  if (normalized.includes("backend") || normalized.includes("server")) {
+    return { icon: Code2, color: "text-cyan-300" };
+  }
+  return { icon: Cpu, color: "text-cyan-300" };
+}
 
 export default function AboutSection() {
   const reduceMotion = useReducedMotion();
+  const skillsState = useApiResource(loadSkills);
+  const skills = skillsState.status === "success" ? skillsState.data : [];
+  const categories = Array.from(
+    new Set(skills.map((skill) => skill.category)),
+  );
 
   const reveal = {
     hidden: { opacity: 0, y: 35 },
@@ -153,7 +131,7 @@ export default function AboutSection() {
               <div className="space-y-4">
                 {[
                   ["PRIMARY DOMAIN", "Backend & Intelligent Systems"],
-                  ["SPECIALIZATION", "RAG / AI / Automation"],
+                  ["SPECIALIZATION", categories.join(" / ") || "—"],
                   ["ENGINEERING STYLE", "Modular & Scalable"],
                   ["CURRENT FOCUS", "AI Engineering"],
                 ].map(([label, value]) => (
@@ -203,45 +181,66 @@ export default function AboutSection() {
                   CORE SPECIALIZATIONS
                 </h3>
                 <span className="font-mono text-[10px] text-cyan-400">
-                  04 MODULES
+                  {String(categories.length).padStart(2, "0")} MODULES
                 </span>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                {profileCards.map((card, index) => {
-                  const Icon = card.icon;
-
-                  return (
-                    <motion.div
-                      key={card.title}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{
-                        duration: 0.5,
-                        delay: index * 0.1,
-                      }}
-                      whileHover={reduceMotion ? {} : { y: -4, scale: 1.02 }}
-                      className="neon-glass neon-border rounded-2xl p-5"
-                    >
-                      <Icon className={`mb-4 h-6 w-6 ${card.color}`} />
-
-                      <h4 className="text-xs font-bold tracking-wider text-white">
-                        {card.title}
-                      </h4>
-
-                      <p className="mt-2 text-xs leading-6 text-slate-400">
-                        {card.description}
-                      </p>
-
-                      <ArrowUpRight className="mt-3 h-4 w-4 text-slate-600" />
-                    </motion.div>
-                  );
-                })}
-              </div>
+              {skillsState.status === "loading" && (
+                <ApiState status="loading" />
+              )}
+              {skillsState.status === "error" && (
+                <ApiState
+                  status="error"
+                  message={skillsState.message}
+                  onRetry={skillsState.retry}
+                />
+              )}
+              {skillsState.status === "success" &&
+                (categories.length === 0 ? (
+                  <div className="neon-glass rounded-2xl p-5 text-sm text-slate-400">
+                    No skill categories are available yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {categories.map((category, index) => {
+                      const presentation = getCategoryPresentation(category);
+                      const Icon = presentation.icon;
+                      const names = skills
+                        .filter((skill: Skill) => skill.category === category)
+                        .map((skill) => skill.name);
+                      return (
+                        <motion.div
+                          key={category}
+                          initial={{ opacity: 0, y: 20 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true }}
+                          transition={{
+                            duration: 0.5,
+                            delay: index * 0.1,
+                          }}
+                          whileHover={
+                            reduceMotion ? {} : { y: -4, scale: 1.02 }
+                          }
+                          className="neon-glass neon-border rounded-2xl p-5"
+                        >
+                          <Icon
+                            className={`mb-4 h-6 w-6 ${presentation.color}`}
+                          />
+                          <h4 className="text-xs font-bold tracking-wider text-white">
+                            {category.toUpperCase()}
+                          </h4>
+                          <p className="mt-2 text-xs leading-6 text-slate-400">
+                            {names.join(", ")}
+                          </p>
+                          <ArrowUpRight className="mt-3 h-4 w-4 text-slate-600" />
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                ))}
             </motion.div>
 
-            {/* Timeline */}
+            {/* Career and education navigation */}
             <motion.div
               variants={reveal}
               initial="hidden"
@@ -250,51 +249,24 @@ export default function AboutSection() {
               transition={{ duration: 0.7, delay: 0.2 }}
             >
               <h3 className="mb-5 font-mono text-xs tracking-[0.2em] text-slate-400">
-                BACKGROUND TIMELINE
+                EXPLORE RECORDS
               </h3>
-
-              <div className="space-y-4">
-                {timeline.map((item, index) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <motion.div
-                      key={item.title}
-                      whileHover={reduceMotion ? {} : { x: 5 }}
-                      className="neon-glass neon-border relative rounded-2xl p-5 sm:p-6"
-                    >
-                      <div className="flex gap-4">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/5">
-                          <Icon className="h-5 w-5 text-cyan-300" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[9px] tracking-widest text-cyan-400">
-                              {item.type}
-                            </span>
-
-                            <span className="font-mono text-[10px] text-slate-500">
-                              {item.period}
-                            </span>
-                          </div>
-
-                          <h4 className="text-base font-bold text-white">
-                            {item.title}
-                          </h4>
-
-                          <p className="mt-1 text-xs text-slate-400">
-                            {item.organization}
-                          </p>
-
-                          <p className="mt-3 text-xs leading-6 text-slate-500">
-                            {item.description}
-                          </p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  { label: "PROFESSIONAL EXPERIENCE", href: "#experience" },
+                  { label: "EDUCATION", href: "#education" },
+                  { label: "CERTIFICATIONS", href: "#certifications" },
+                ].map((item) => (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    whileHover={reduceMotion ? {} : { y: -3 }}
+                    className="neon-glass neon-border flex items-center justify-between gap-3 rounded-xl p-4 text-xs font-mono tracking-wider text-slate-300 transition-colors hover:text-cyan-300"
+                  >
+                    {item.label}
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-cyan-400" />
+                  </motion.a>
+                ))}
               </div>
             </motion.div>
           </div>

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin_csrf
 from app.schemas.education import (
     EducationCreate,
     EducationUpdate,
@@ -21,6 +22,7 @@ router = APIRouter(
     "/",
     response_model=EducationResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def create_education(
     data: EducationCreate,
@@ -55,7 +57,11 @@ def get_education(
 
 
 # UPDATE
-@router.put("/{education_id}", response_model=EducationResponse)
+@router.put(
+    "/{education_id}",
+    response_model=EducationResponse,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def update_education(
     education_id: int,
     data: EducationUpdate,
@@ -78,6 +84,7 @@ def update_education(
 @router.delete(
     "/{education_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def delete_education(
     education_id: int,

@@ -13,150 +13,60 @@ import {
   Layers,
   Sparkles,
 } from "lucide-react";
+import { getSkills } from "@/lib/api/skills";
+import ApiState from "@/components/ui/api-state";
+import { useApiResource } from "@/lib/use-api-resource";
+import type { Skill } from "@/types";
 
-type Skill = {
-  name: string;
-  category: string;
-  level: number;
-  description: string;
-  icon: string;
-};
+const loadSkills = () => getSkills({ limit: 200 });
 
-const categories = [
-  "ALL",
-  "BACKEND",
-  "AI / ML",
-  "DATABASE",
-  "AUTOMATION",
-  "TOOLS",
-];
+function getCategoryIcon(category: string) {
+  const normalized = category.toLowerCase();
+  if (normalized.includes("ai") || normalized.includes("ml")) {
+    return BrainCircuit;
+  }
+  if (normalized.includes("data") || normalized.includes("database")) {
+    return Database;
+  }
+  if (normalized.includes("automation")) {
+    return Workflow;
+  }
+  if (normalized.includes("tool")) {
+    return Wrench;
+  }
+  if (normalized.includes("backend") || normalized.includes("server")) {
+    return Server;
+  }
+  return Layers;
+}
 
-const skills: Skill[] = [
-  {
-    name: "Python",
-    category: "BACKEND",
-    level: 85,
-    description: "Backend logic, scripting, OOP",
-    icon: "PY",
-  },
-  {
-    name: "FastAPI",
-    category: "BACKEND",
-    level: 75,
-    description: "REST APIs, async applications",
-    icon: "FA",
-  },
-  {
-    name: "SQL",
-    category: "BACKEND",
-    level: 75,
-    description: "Queries, joins, data modeling",
-    icon: "DB",
-  },
-  {
-    name: "Node.js",
-    category: "BACKEND",
-    level: 65,
-    description: "Server-side JavaScript",
-    icon: "NJ",
-  },
-  {
-    name: "LangChain",
-    category: "AI / ML",
-    level: 65,
-    description: "LLM applications and chains",
-    icon: "LC",
-  },
-  {
-    name: "RAG",
-    category: "AI / ML",
-    level: 70,
-    description: "Retrieval augmented generation",
-    icon: "RG",
-  },
-  {
-    name: "LangGraph",
-    category: "AI / ML",
-    level: 55,
-    description: "Agent workflows and state graphs",
-    icon: "LG",
-  },
-  {
-    name: "LLM Integration",
-    category: "AI / ML",
-    level: 60,
-    description: "Model APIs and prompt design",
-    icon: "AI",
-  },
-  {
-    name: "MySQL",
-    category: "DATABASE",
-    level: 75,
-    description: "Relational database management",
-    icon: "MY",
-  },
-  {
-    name: "MongoDB",
-    category: "DATABASE",
-    level: 65,
-    description: "NoSQL and document storage",
-    icon: "MG",
-  },
-  {
-    name: "Vector DB",
-    category: "DATABASE",
-    level: 60,
-    description: "Semantic search and embeddings",
-    icon: "VD",
-  },
-  {
-    name: "Blue Prism",
-    category: "AUTOMATION",
-    level: 80,
-    description: "Enterprise RPA workflows",
-    icon: "BP",
-  },
-  {
-    name: "Playwright",
-    category: "AUTOMATION",
-    level: 60,
-    description: "Browser automation and testing",
-    icon: "PW",
-  },
-  {
-    name: "Docker",
-    category: "TOOLS",
-    level: 60,
-    description: "Containerization and deployment",
-    icon: "DK",
-  },
-  {
-    name: "Git / GitHub",
-    category: "TOOLS",
-    level: 75,
-    description: "Version control and collaboration",
-    icon: "GH",
-  },
-  {
-    name: "Postman",
-    category: "TOOLS",
-    level: 70,
-    description: "API development and testing",
-    icon: "PM",
-  },
-];
+function getSkillInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+}
 
-const categoryIcons: Record<string, typeof Code2> = {
-  BACKEND: Server,
-  "AI / ML": BrainCircuit,
-  DATABASE: Database,
-  AUTOMATION: Workflow,
-  TOOLS: Wrench,
-};
+function getProficiencyPercent(proficiency: string | null) {
+  if (!proficiency || !/^\d{1,3}%?$/.test(proficiency.trim())) {
+    return null;
+  }
+  const value = Number(proficiency.replace("%", ""));
+  return value >= 0 && value <= 100 ? value : null;
+}
 
 export default function SkillsSection() {
   const [activeCategory, setActiveCategory] = useState("ALL");
   const reduceMotion = useReducedMotion();
+  const skillsState = useApiResource(loadSkills);
+  const skills = skillsState.status === "success" ? skillsState.data : [];
+  const categories = [
+    "ALL",
+    ...Array.from(new Set(skills.map((skill) => skill.category))).sort(),
+  ];
 
   const filteredSkills =
     activeCategory === "ALL"
@@ -210,10 +120,15 @@ export default function SkillsSection() {
           className="neon-glass mb-10 grid grid-cols-2 gap-4 rounded-2xl p-5 sm:grid-cols-4 sm:p-6"
         >
           {[
-            { value: "16+", label: "TECHNOLOGIES" },
-            { value: "05", label: "DOMAINS" },
-            { value: "AI", label: "CORE DIRECTION" },
-            { value: "01", label: "ENGINEERING MINDSET" },
+            { value: String(skills.length).padStart(2, "0"), label: "SKILLS" },
+            {
+              value: String(
+                new Set(skills.map((skill) => skill.category)).size,
+              ).padStart(2, "0"),
+              label: "CATEGORIES",
+            },
+            { value: "API", label: "DATA SOURCE" },
+            { value: "LIVE", label: "PORTFOLIO DATA" },
           ].map((item, index) => (
             <div
               key={item.label}
@@ -246,96 +161,109 @@ export default function SkillsSection() {
                     : "border-slate-700/50 bg-slate-900/50 text-slate-500 hover:border-cyan-400/20 hover:text-slate-300"
                 }`}
               >
-                {category}
+                {category === "ALL" ? category : category.toUpperCase()}
               </button>
             );
           })}
         </div>
 
         {/* Skills Grid */}
-        <motion.div
-          layout
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredSkills.map((skill, index) => {
-              const CategoryIcon =
-                categoryIcons[skill.category] ?? Layers;
+        {skillsState.status === "loading" && <ApiState status="loading" />}
+        {skillsState.status === "error" && (
+          <ApiState
+            status="error"
+            message={skillsState.message}
+            onRetry={skillsState.retry}
+          />
+        )}
+        {skillsState.status === "success" && (
+          filteredSkills.length === 0 ? (
+            <div className="neon-glass rounded-2xl p-8 text-center text-sm text-slate-400">
+              {skills.length === 0
+                ? "No skill records are available yet."
+                : "No skills match this category."}
+            </div>
+          ) : (
+            <motion.div
+              layout
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            >
+              <AnimatePresence mode="popLayout">
+                {filteredSkills.map((skill: Skill, index) => {
+                  const CategoryIcon = getCategoryIcon(skill.category);
+                  const proficiencyPercent = getProficiencyPercent(skill.proficiency);
 
-              return (
-                <motion.div
-                  key={skill.name}
-                  layout
-                  initial={
-                    reduceMotion
-                      ? { opacity: 1 }
-                      : { opacity: 0, y: 25, scale: 0.95 }
-                  }
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{
-                    duration: 0.35,
-                    delay: reduceMotion ? 0 : index * 0.04,
-                  }}
-                  whileHover={reduceMotion ? {} : { y: -5 }}
-                  className="neon-glass neon-border group rounded-2xl p-5"
-                >
-                  {/* Card Header */}
-                  <div className="mb-5 flex items-start justify-between">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/5 font-mono text-sm font-bold text-cyan-300 transition-all group-hover:border-cyan-400/50 group-hover:bg-cyan-400/10">
-                      {skill.icon}
-                    </div>
+                  return (
+                    <motion.div
+                      key={skill.id}
+                      layout
+                      initial={
+                        reduceMotion
+                          ? { opacity: 1 }
+                          : { opacity: 0, y: 25, scale: 0.95 }
+                      }
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{
+                        duration: 0.35,
+                        delay: reduceMotion ? 0 : index * 0.04,
+                      }}
+                      whileHover={reduceMotion ? {} : { y: -5 }}
+                      className="neon-glass neon-border group rounded-2xl p-5"
+                    >
+                      <div className="mb-5 flex items-start justify-between">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/5 font-mono text-sm font-bold text-cyan-300 transition-all group-hover:border-cyan-400/50 group-hover:bg-cyan-400/10">
+                          {getSkillInitials(skill.name)}
+                        </div>
+                        <CategoryIcon className="h-4 w-4 text-slate-600 transition-colors group-hover:text-cyan-400" />
+                      </div>
 
-                    <CategoryIcon className="h-4 w-4 text-slate-600 transition-colors group-hover:text-cyan-400" />
-                  </div>
+                      <h3 className="text-base font-bold text-white">
+                        {skill.name}
+                      </h3>
 
-                  <h3 className="text-base font-bold text-white">
-                    {skill.name}
-                  </h3>
+                      <div className="mt-5">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="font-mono text-[9px] tracking-widest text-slate-500">
+                            PROFICIENCY
+                          </span>
+                          <span className="font-mono text-xs text-cyan-300">
+                            {skill.proficiency || "NOT SPECIFIED"}
+                          </span>
+                        </div>
+                        {proficiencyPercent !== null && (
+                          <div
+                            className="h-1.5 overflow-hidden rounded-full bg-slate-800"
+                            aria-label={`${proficiencyPercent}% proficiency`}
+                          >
+                            <motion.div
+                              initial={{ width: 0 }}
+                              whileInView={{ width: `${proficiencyPercent}%` }}
+                              viewport={{ once: true }}
+                              transition={{
+                                duration: 1,
+                                delay: reduceMotion ? 0 : 0.2,
+                                ease: "easeOut",
+                              }}
+                              className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-400 shadow-[0_0_10px_rgba(34,211,238,0.4)]"
+                            />
+                          </div>
+                        )}
+                      </div>
 
-                  <p className="mt-2 min-h-10 text-xs leading-5 text-slate-500">
-                    {skill.description}
-                  </p>
-
-                  {/* Proficiency */}
-                  <div className="mt-5">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="font-mono text-[9px] tracking-widest text-slate-500">
-                        PROFICIENCY
-                      </span>
-
-                      <span className="font-mono text-xs text-cyan-300">
-                        {skill.level}%
-                      </span>
-                    </div>
-
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${skill.level}%` }}
-                        viewport={{ once: true }}
-                        transition={{
-                          duration: 1,
-                          delay: reduceMotion ? 0 : 0.2,
-                          ease: "easeOut",
-                        }}
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-400 shadow-[0_0_10px_rgba(34,211,238,0.4)]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-700/30 pt-4">
-                    <span className="font-mono text-[9px] tracking-widest text-slate-600">
-                      {skill.category}
-                    </span>
-
-                    <Sparkles className="h-3.5 w-3.5 text-cyan-400/40 transition-colors group-hover:text-cyan-300" />
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
+                      <div className="mt-5 flex items-center justify-between border-t border-slate-700/30 pt-4">
+                        <span className="font-mono text-[9px] tracking-widest text-slate-600">
+                          {skill.category}
+                        </span>
+                        <Sparkles className="h-3.5 w-3.5 text-cyan-400/40 transition-colors group-hover:text-cyan-300" />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </motion.div>
+          )
+        )}
 
         {/* Footer */}
         <motion.div
@@ -347,9 +275,8 @@ export default function SkillsSection() {
           <Code2 className="h-5 w-5 shrink-0 text-cyan-300" />
 
           <p className="text-xs leading-6 text-slate-500">
-            <span className="text-cyan-300">SYSTEM NOTE:</span> Skill levels
-            represent self-assessed proficiency and will evolve as I build more
-            projects and deepen my engineering expertise.
+            <span className="text-cyan-300">SYSTEM NOTE:</span> Skill names,
+            categories, and proficiency values are loaded from the portfolio API.
           </p>
         </motion.div>
       </div>

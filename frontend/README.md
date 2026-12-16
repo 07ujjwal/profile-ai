@@ -1,5 +1,67 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Profile API
+
+The public portfolio reads projects, skills, experience, education, and
+certifications from the FastAPI backend. Chat and contact submissions use the
+same API client.
+
+Set `NEXT_PUBLIC_API_BASE_URL` in `frontend/.env.local` to the backend origin,
+for example:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+
+The backend must allow the frontend's origin in its CORS configuration. The
+current backend configuration allows the local Next.js development origins.
+The documents API is registered for authenticated admin use. Backend
+create/update/delete, document upload/delete, and ingestion operations require
+the admin session and CSRF token; document reads require the admin session.
+Do not remove these server-side checks.
+
+Portfolio record changes and PDF uploads do not automatically update the RAG
+index. Use the admin document panel's explicit rebuild action when an index
+refresh is needed; it builds and activates a replacement ChromaDB collection.
+Each rebuild also indexes a minimal identity record using
+`PORTFOLIO_OWNER_NAME` (default `Ujjwal Kumar Singh`), so the assistant can say
+whose portfolio it represents without inventing biographical details.
+
+The RAG rebuild now stages a new Chroma collection and switches the active
+collection only after all chunks have been written. A failed rebuild leaves the
+previous index active. Embeddings are loaded once per backend worker. Retrieval
+uses the configured top-k and relevance floor (`RAG_RETRIEVAL_K`, default `8`;
+`RAG_MIN_RELEVANCE_SCORE`, default `0.25`). Tune the score floor against a
+representative set of portfolio questions before raising it.
+Optionally set a read-only Hugging Face `HF_TOKEN` in `backend/.env`; the backend
+uses it only when initializing the embedding model, for model downloads and
+Hub rate limits. It does not change embedding accuracy or need to be exposed to
+the frontend. Restart the backend after changing it.
+
+ChromaDB uses local persistent storage (`CHROMA_PERSIST_DIRECTORY`, default
+`./knowledge_base/chroma_db` under `backend`; an existing legacy location is
+preserved if present). Production must provide durable storage for that
+directory. The current local Chroma deployment is intended
+for a single backend instance; use a hosted/shared vector database before
+running multiple backend replicas. Staged and previous collections are kept
+to avoid disrupting in-flight reads; plan periodic cleanup after backing up
+the active collection.
+
+## Admin configuration
+
+The `/admin` page uses a backend-enforced single-admin session. Configure
+`ADMIN_USERNAME` and an `ADMIN_PASSWORD` of at least 16 characters in the
+backend environment. Set a stable random `SESSION_SECRET` whenever admin
+credentials are enabled (including development) and in production; the
+backend refuses to start without it in those cases so restarts do not
+invalidate admin sessions.
+`FRONTEND_ORIGINS` is a comma-separated allowlist for CORS and CSRF origin
+checks. Keep the frontend and API on the same site when possible; if they must
+be cross-site, configure `SESSION_COOKIE_SAMESITE=none` and serve both over
+HTTPS. Configure rate limiting for `/api/admin/login` at the reverse proxy
+before production deployment. Never commit these credentials or session
+secrets.
+
 ## Getting Started
 
 First, run the development server:

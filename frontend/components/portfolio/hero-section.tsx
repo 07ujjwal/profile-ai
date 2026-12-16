@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 
 import { useAIAssistant } from "@/features/ai-assistant/hooks/use-ai-assistant";
+import { getSkills } from "@/lib/api/skills";
+import { useApiResource } from "@/lib/use-api-resource";
 
 
 const roles = [
@@ -22,7 +24,7 @@ const roles = [
   "AUTOMATION ENGINEER",
 ];
 
-const skills = ["PYTHON", "RAG", "LANGCHAIN", "FASTAPI", "RPA"];
+const loadHeroSkills = () => getSkills({ limit: 200 });
 
 export default function HeroSection() {
   const [roleIndex, setRoleIndex] = useState(0);
@@ -32,6 +34,7 @@ export default function HeroSection() {
   const reduceMotion = useReducedMotion();
 
   const { openAssistant } = useAIAssistant();
+  const skillsState = useApiResource(loadHeroSkills);
 
   useEffect(() => {
     const currentRole = roles[roleIndex];
@@ -209,9 +212,10 @@ export default function HeroSection() {
             transition={{ delay: 0.9 }}
             className="mt-8 flex flex-wrap gap-2"
           >
-            {skills.map((skill, index) => (
+            {skillsState.status === "success" &&
+              skillsState.data.slice(0, 5).map((skill, index) => (
               <motion.span
-                key={skill}
+                key={skill.id}
                 whileHover={
                   reduceMotion
                     ? {}
@@ -220,9 +224,22 @@ export default function HeroSection() {
                 transition={{ duration: 0.2 }}
                 className="rounded-lg border border-cyan-400/15 bg-slate-900/60 px-3 py-2 text-[10px] tracking-[0.15em] text-cyan-200 sm:text-xs"
               >
-                {skill}
+                {skill.name.toUpperCase()}
               </motion.span>
             ))}
+            {skillsState.status === "loading" && (
+              <span className="font-mono text-[10px] tracking-widest text-slate-500">
+                LOADING SKILLS
+              </span>
+            )}
+            {skillsState.status === "error" && (
+              <span
+                role="status"
+                className="font-mono text-[10px] tracking-widest text-amber-300"
+              >
+                SKILLS UNAVAILABLE
+              </span>
+            )}
           </motion.div>
 
           {/* CTA Buttons */}
@@ -263,9 +280,24 @@ export default function HeroSection() {
             className="mt-12 grid max-w-lg grid-cols-3 gap-4 border-t border-cyan-400/10 pt-6"
           >
             {[
-              { value: "01+", label: "YEARS EXPERIENCE" },
-              { value: "05+", label: "TECHNOLOGIES" },
-              { value: "AI", label: "FOCUSED" },
+              {
+                value:
+                  skillsState.status === "success"
+                    ? `${skillsState.data.length}+`
+                    : "--",
+                label: "SKILLS",
+              },
+              {
+                value:
+                  skillsState.status === "success"
+                    ? String(
+                        new Set(skillsState.data.map((skill) => skill.category))
+                          .size,
+                      ).padStart(2, "0")
+                    : "--",
+                label: "SKILL DOMAINS",
+              },
+              { value: "API", label: "LIVE DATA" },
             ].map((stat) => (
               <div key={stat.label}>
                 <p className="text-2xl font-bold text-cyan-300 sm:text-3xl">

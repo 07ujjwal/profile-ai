@@ -1,17 +1,22 @@
 
 from contextlib import asynccontextmanager
+import secrets
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.api.admin import router as admin_router
 from app.api.chat import router as chat_router
+from app.api.documents import router as documents_router
+from app.core.admin_auth import ALLOWED_ORIGINS, require_admin_csrf
 from app.core.config import settings
 from app.rag.ingestion.github.repository_loader import (
     GitHubRepositoryLoader,
 )
 from app.rag.ingestion.loader import KnowledgeBaseLoader
 from app.rag.processing.splitter import split_documents
-from app.rag.indexing.vector_store import get_vector_store
+from app.rag.indexing.vector_store import rebuild_vector_store
 from app.services.chat_service import initialize_database
 from app.api.contact import router as contact_router
 
@@ -57,17 +62,33 @@ app = FastAPI(
 # CORS Configuration
 # --------------------------------------------------
 
-allowed_origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
+
+session_secret = settings.SESSION_SECRET
+if not session_secret:
+    admin_auth_enabled = bool(
+        settings.ADMIN_USERNAME or settings.ADMIN_PASSWORD
+    )
+    if settings.APP_ENV.lower() in {"production", "prod"} or admin_auth_enabled:
+        raise RuntimeError(
+            "SESSION_SECRET must be configured in production and when "
+            "admin credentials are enabled."
+        )
+    session_secret = secrets.token_urlsafe(32)
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=session_secret,
+    session_cookie="profile_ai_admin",
+    max_age=8 * 60 * 60,
+    same_site=settings.SESSION_COOKIE_SAMESITE,
+    https_only=settings.APP_ENV.lower() in {"production", "prod"},
 )
 
 
@@ -97,7 +118,10 @@ app.include_router(health_router)
 # Fetches repositories and stores raw files locally
 # --------------------------------------------------
 
-@app.post("/api/github/ingest")
+@app.post(
+    "/api/github/ingest",
+    dependencies=[Depends(require_admin_csrf)],
+)
 def github_ingest():
     try:
         loader = GitHubRepositoryLoader()
@@ -131,7 +155,10 @@ def github_ingest():
 # and stores vectors in ChromaDB.
 # --------------------------------------------------
 
-@app.post("/api/knowledge-base/ingest")
+@app.post(
+    "/api/knowledge-base/ingest",
+    dependencies=[Depends(require_admin_csrf)],
+)
 def knowledge_base_ingest():
     try:
         # Step 1: Load documents
@@ -154,27 +181,18 @@ def knowledge_base_ingest():
                 detail="No chunks generated.",
             )
 
-        # Step 3: Initialize a fresh ChromaDB collection
-        vector_store = get_vector_store(
-            recreate=True,
+        # Step 3: Build a replacement index without disturbing the live one.
+        vectors_stored = rebuild_vector_store(
+            chunks,
+            batch_size=100,
         )
-
-        # Step 4: Generate embeddings and store vectors
-        batch_size = 100
-
-        for start in range(0, len(chunks), batch_size):
-            batch = chunks[start:start + batch_size]
-
-            vector_store.add_documents(
-                documents=batch,
-            )
 
         # Step 5: Return ingestion summary
         return {
             "status": "success",
             "documents_loaded": len(documents),
             "chunks_generated": len(chunks),
-            "vectors_stored": vector_store._collection.count(),
+            "vectors_stored": vectors_stored,
             "message": (
                 "Ingestion, embedding, and storage completed."
             ),
@@ -198,6 +216,8 @@ app.include_router(chat_router)
 
 app.include_router(contact_router)
 
+app.include_router(admin_router)
+
 app.include_router(projects_router)
 
 app.include_router(skills_router)
@@ -207,3 +227,5 @@ app.include_router(experience_router)
 app.include_router(education_router)
 
 app.include_router(certifications_router)
+
+app.include_router(documents_router)

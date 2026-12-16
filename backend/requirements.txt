@@ -10,11 +10,11 @@ langchain
 langchain-community
 langchain-text-splitters
 langchain-huggingface
-langchain-chroma
+langchain-chroma>=1.2,<2.0
 langchain-groq
 
 sentence-transformers
-chromadb
+chromadb>=1.5,<2.0
 resend
 pydantic[email]
 
@@ -24,3 +24,4 @@ psycopg[binary]>=3.2,<4.0
 alembic>=1.14,<2.0
 python-dotenv>=1.0,<2.0
 python-multipart>=0.0.20
+itsdangerous>=2.2,<3.0

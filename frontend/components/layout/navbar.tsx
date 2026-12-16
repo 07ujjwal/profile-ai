@@ -10,6 +10,8 @@ const navItems = [
   { label: "SKILLS", href: "#skills" },
   { label: "MISSIONS", href: "#projects" },
   { label: "EXPERIENCE", href: "#experience" },
+  { label: "EDUCATION", href: "#education" },
+  { label: "CERTIFICATIONS", href: "#certifications" },
 ];
 
 export default function Navbar() {

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin_csrf
 from app.schemas.certification import (
     CertificationCreate,
     CertificationUpdate,
@@ -21,6 +22,7 @@ router = APIRouter(
     "/",
     response_model=CertificationResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def create_certification(
     data: CertificationCreate,
@@ -55,7 +57,11 @@ def get_certification(
 
 
 # UPDATE
-@router.put("/{certification_id}", response_model=CertificationResponse)
+@router.put(
+    "/{certification_id}",
+    response_model=CertificationResponse,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def update_certification(
     certification_id: int,
     data: CertificationUpdate,
@@ -80,6 +86,7 @@ def update_certification(
 @router.delete(
     "/{certification_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def delete_certification(
     certification_id: int,

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import get_db
+from app.core.admin_auth import require_admin_csrf
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
@@ -30,6 +31,7 @@ router = APIRouter(
     "/",
     response_model=ProjectResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_csrf)],
 )
 def create_project(
     project_data: ProjectCreate,
@@ -97,7 +99,11 @@ def get_project(
 # UPDATE PROJECT
 # --------------------------------------------------
 
-@router.put("/{project_id}", response_model=ProjectResponse)
+@router.put(
+    "/{project_id}",
+    response_model=ProjectResponse,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def update_project(
     project_id: int,
     project_data: ProjectUpdate,
@@ -137,7 +143,11 @@ def update_project(
 # DELETE PROJECT
 # --------------------------------------------------
 
-@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{project_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin_csrf)],
+)
 def delete_project(
     project_id: int,
     db: Session = Depends(get_db),
@@ -157,7 +167,11 @@ def delete_project(
 
 # ASSIGN / REPLACE PROJECT SKILLS
 
-@router.put("/{project_id}/skills", response_model=list[SkillResponse])
+@router.put(
+    "/{project_id}/skills",
+    response_model=list[SkillResponse],
+    dependencies=[Depends(require_admin_csrf)],
+)
 def assign_project_skills(
     project_id: int,
     data: ProjectSkillAssign,
@@ -197,7 +211,10 @@ def get_project_skills(
 
 # REMOVE ONE SKILL FROM PROJECT
 
-@router.delete("/{project_id}/skills/{skill_id}")
+@router.delete(
+    "/{project_id}/skills/{skill_id}",
+    dependencies=[Depends(require_admin_csrf)],
+)
 def remove_project_skill(
     project_id: int,
     skill_id: int,

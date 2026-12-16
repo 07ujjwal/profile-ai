@@ -1,7 +1,7 @@
 
 from backend.app.rag.ingestion.loader import KnowledgeBaseLoader
 from backend.app.rag.processing.splitter import split_documents
-from backend.app.rag.indexing.vector_store import get_vector_store
+from backend.app.rag.indexing.vector_store import rebuild_vector_store
 
 from backend.app.rag.ingestion.github.repository_loader import (
     GitHubRepositoryLoader,
@@ -98,39 +98,12 @@ def ingestion_pipeline():
 
         return
 
-    # STEP 3: Initialize vector store
-    print("\n========== STEP 3: CHROMADB INITIALIZATION ==========")
+    # STEP 3: Build and activate a replacement index
+    print("\n========== STEP 3: INDEX BUILD AND ACTIVATION ==========")
+    vectors_stored = rebuild_vector_store(chunks, batch_size=100)
 
-    vector_store = get_vector_store(recreate=True)
-
-    # STEP 4: Generate embeddings and save
-    print("\n========== STEP 4: EMBEDDING AND STORAGE ==========")
-
-    batch_size = 100
-
-    total_chunks = len(chunks)
-
-    for start in range(0, total_chunks, batch_size):
-
-        batch = chunks[start:start + batch_size]
-
-        vector_store.add_documents(
-            documents=batch
-        )
-
-        processed = min(
-            start + batch_size,
-            total_chunks,
-        )
-
-        print(
-            f"Processed {processed}/{total_chunks} chunks"
-        )
-
-    # STEP 5: Summary
-    print("\n========== STEP 5: SUMMARY ==========")
-
-    collection = vector_store._collection
+    # STEP 4: Summary
+    print("\n========== STEP 4: SUMMARY ==========")
 
     print(
         f"Total documents loaded: {len(documents)}"
@@ -141,7 +114,7 @@ def ingestion_pipeline():
     )
 
     print(
-        f"Total vectors stored: {collection.count()}"
+        f"Total vectors stored: {vectors_stored}"
     )
 
     print("\nRAG ingestion completed successfully!")
