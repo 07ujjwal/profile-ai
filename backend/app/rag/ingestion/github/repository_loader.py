@@ -95,7 +95,7 @@ class GitHubRepositoryLoader:
 
         # backend/knowledge_base/github/raw
         self.storage_path = (
-            Path(__file__).resolve().parents[3]
+            Path(__file__).resolve().parents[4]
             / "knowledge_base"
             / "github"
             / "raw"
