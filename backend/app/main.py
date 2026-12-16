@@ -15,6 +15,13 @@ from app.rag.indexing.vector_store import get_vector_store
 from app.services.chat_service import initialize_database
 from app.api.contact import router as contact_router
 
+from app.api.health import router as health_router
+from app.api.projects import router as projects_router
+from app.api.skills import router as skills_router
+from app.api.experience import router as experience_router
+from app.api.education import router as education_router
+from app.api.certifications import router as certifications_router
+
 
 # --------------------------------------------------
 # Application Lifespan
@@ -76,11 +83,13 @@ def root():
     }
 
 
-@app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-    }
+app.include_router(health_router)
+
+# @app.get("/health")
+# def health_check():
+#     return {
+#         "status": "healthy",
+#     }
 
 
 # --------------------------------------------------
@@ -188,3 +197,13 @@ def knowledge_base_ingest():
 app.include_router(chat_router)
 
 app.include_router(contact_router)
+
+app.include_router(projects_router)
+
+app.include_router(skills_router)
+
+app.include_router(experience_router)
+
+app.include_router(education_router)
+
+app.include_router(certifications_router)
