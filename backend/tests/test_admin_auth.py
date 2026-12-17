@@ -17,9 +17,24 @@ from app.core.admin_auth import (
     CSRF_SESSION_KEY,
     require_admin_csrf,
 )
+from app.core.config import resolve_session_cookie_samesite
 
 
 class AdminAuthTests(unittest.TestCase):
+    def test_session_cookie_policy_supports_cross_site_production(self) -> None:
+        self.assertEqual(
+            resolve_session_cookie_samesite("production", None),
+            "none",
+        )
+        self.assertEqual(
+            resolve_session_cookie_samesite("development", None),
+            "lax",
+        )
+        self.assertEqual(
+            resolve_session_cookie_samesite("production", "strict"),
+            "strict",
+        )
+
     def make_request(
         self,
         *,

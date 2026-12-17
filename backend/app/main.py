@@ -10,7 +10,7 @@ from app.api.admin import router as admin_router
 from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
 from app.core.admin_auth import ALLOWED_ORIGINS, require_admin_csrf
-from app.core.config import settings
+from app.core.config import resolve_session_cookie_samesite, settings
 from app.rag.ingestion.github.repository_loader import (
     GitHubRepositoryLoader,
 )
@@ -87,7 +87,10 @@ app.add_middleware(
     secret_key=session_secret,
     session_cookie="profile_ai_admin",
     max_age=8 * 60 * 60,
-    same_site=settings.SESSION_COOKIE_SAMESITE,
+    same_site=resolve_session_cookie_samesite(
+        settings.APP_ENV,
+        settings.SESSION_COOKIE_SAMESITE,
+    ),
     https_only=settings.APP_ENV.lower() in {"production", "prod"},
 )
 

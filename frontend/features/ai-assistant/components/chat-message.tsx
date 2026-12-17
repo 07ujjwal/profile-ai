@@ -6,19 +6,24 @@ import remarkGfm from "remark-gfm";
 
 const markdownComponents: Components = {
   table: ({ children }) => (
-    <div className="my-3 max-w-full overflow-x-auto">
-      <table className="m-0 w-full table-fixed border-collapse text-left text-xs">
+    <div
+      role="region"
+      aria-label="Scrollable table"
+      tabIndex={0}
+      className="my-3 max-w-full overflow-x-auto overscroll-x-contain rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+    >
+      <table className="m-0 min-w-[36rem] w-full table-auto border-collapse text-left text-xs">
         {children}
       </table>
     </div>
   ),
   th: ({ children }) => (
-    <th className="break-words border-b border-slate-700 px-2 py-2 text-left align-top">
+    <th className="min-w-24 break-words border-b border-slate-700 px-3 py-2 text-left align-top">
       {children}
     </th>
   ),
   td: ({ children }) => (
-    <td className="break-words border-b border-slate-800 px-2 py-2 align-top">
+    <td className="min-w-24 break-words border-b border-slate-800 px-3 py-2 align-top">
       {children}
     </td>
   ),

@@ -11,15 +11,15 @@ import {
 const socialLinks = [
   {
     label: "GitHub",
-    href: "https://github.com/YOUR_USERNAME",
+    href: "https://github.com/07ujjwal",
   },
   {
     label: "LinkedIn",
-    href: "https://linkedin.com/in/YOUR_USERNAME",
+    href: "https://www.linkedin.com/in/singh-ujjwal45/",
   },
   {
     label: "Email",
-    href: "mailto:your-email@example.com",
+    href: "mailto:ujjwalbit45@gmail.com",
     icon: Mail,
   },
 ];

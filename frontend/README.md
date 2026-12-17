@@ -13,25 +13,42 @@ for example:
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 ```
 
-The backend must allow the frontend's origin in its CORS configuration. The
-current backend configuration allows the local Next.js development origins.
+Local development defaults to `http://localhost:8000`. Production builds
+default to the deployed API at `https://profile-ai-1-d4wa.onrender.com`; set
+`NEXT_PUBLIC_API_BASE_URL` in Vercel to that API origin to make the deployment
+configuration explicit. Next.js reads this public variable at build time, so
+redeploy the frontend after changing it.
+
+The backend's default `FRONTEND_ORIGINS` allowlist includes local development
+origins (`http://localhost:3000` and `http://127.0.0.1:3000`) and the deployed
+frontend (`https://profile-ai-mauve.vercel.app`). If `FRONTEND_ORIGINS` is set
+in Render, it overrides the code default: set it to the comma-separated
+allowlist
+`http://localhost:3000,http://127.0.0.1:3000,https://profile-ai-mauve.vercel.app`
+and redeploy the backend. The backend uses this allowlist for both CORS and
+admin CSRF origin checks.
+
 The documents API is registered for authenticated admin use. Backend
 create/update/delete, document upload/delete, and ingestion operations require
 the admin session and CSRF token; document reads require the admin session.
 Do not remove these server-side checks.
 
-Portfolio record changes and PDF uploads do not automatically update the RAG
-index. Use the admin document panel's explicit rebuild action when an index
-refresh is needed; it builds and activates a replacement ChromaDB collection.
-Each rebuild also indexes a minimal identity record using
+Chat searches the active ChromaDB index, not the live API on every question.
+The rebuild loads structured PostgreSQL portfolio records, uploaded PDFs, and
+GitHub source files already downloaded to the backend. Run GitHub ingestion
+before rebuilding if repository files should be searchable. Portfolio record
+changes and PDF uploads do not automatically update the index: upload the PDF,
+then use the admin document panel's explicit rebuild action. It builds and
+activates a replacement ChromaDB collection. Each rebuild also indexes a
+minimal identity record using
 `PORTFOLIO_OWNER_NAME` (default `Ujjwal Kumar Singh`), so the assistant can say
 whose portfolio it represents without inventing biographical details.
 
 The RAG rebuild now stages a new Chroma collection and switches the active
 collection only after all chunks have been written. A failed rebuild leaves the
 previous index active. Embeddings are loaded once per backend worker. Retrieval
-uses the configured top-k and relevance floor (`RAG_RETRIEVAL_K`, default `8`;
-`RAG_MIN_RELEVANCE_SCORE`, default `0.25`). Tune the score floor against a
+uses the configured top-k and relevance floor (`RAG_RETRIEVAL_K`, default `12`;
+`RAG_MIN_RELEVANCE_SCORE`, default `0.15`). Tune the score floor against a
 representative set of portfolio questions before raising it.
 Optionally set a read-only Hugging Face `HF_TOKEN` in `backend/.env`; the backend
 uses it only when initializing the embedding model, for model downloads and
@@ -55,12 +72,19 @@ backend environment. Set a stable random `SESSION_SECRET` whenever admin
 credentials are enabled (including development) and in production; the
 backend refuses to start without it in those cases so restarts do not
 invalidate admin sessions.
-`FRONTEND_ORIGINS` is a comma-separated allowlist for CORS and CSRF origin
-checks. Keep the frontend and API on the same site when possible; if they must
-be cross-site, configure `SESSION_COOKIE_SAMESITE=none` and serve both over
-HTTPS. Configure rate limiting for `/api/admin/login` at the reverse proxy
-before production deployment. Never commit these credentials or session
-secrets.
+`FRONTEND_ORIGINS` is a comma-separated allowlist for both CORS and CSRF origin
+checks. The backend default includes
+`http://localhost:3000,http://127.0.0.1:3000,https://profile-ai-mauve.vercel.app`.
+If `FRONTEND_ORIGINS` is configured in Render, set the same comma-separated
+value in that service's environment and redeploy; the environment setting
+overrides the code default.
+
+For cross-site admin requests, the backend defaults the session cookie to
+`SameSite=None` in production and `Lax` in development. Production cookies are
+also marked secure. An explicit `SESSION_COOKIE_SAMESITE` environment value
+overrides that default. Configure rate limiting for `/api/admin/login` at the
+reverse proxy before production deployment. Never commit credentials or
+session secrets.
 
 ## Getting Started
 

@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BACKEND_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+SessionCookieSameSite = Literal["lax", "strict", "none"]
 
 
 class Settings(BaseSettings):
@@ -28,17 +29,18 @@ class Settings(BaseSettings):
         min_length=1,
     )
     FRONTEND_ORIGINS: str = (
-        "http://localhost:3000,http://127.0.0.1:3000"
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://profile-ai-mauve.vercel.app"
     )
     SESSION_SECRET: str | None = None
-    SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    SESSION_COOKIE_SAMESITE: SessionCookieSameSite | None = None
     ADMIN_USERNAME: str | None = None
     ADMIN_PASSWORD: str | None = None
 
     # RAG retrieval
-    RAG_RETRIEVAL_K: int = Field(default=8, ge=1, le=20)
+    RAG_RETRIEVAL_K: int = Field(default=12, ge=1, le=20)
     RAG_MIN_RELEVANCE_SCORE: float = Field(
-        default=0.25,
+        default=0.15,
         ge=0.0,
         le=1.0,
     )
@@ -52,6 +54,17 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+
+def resolve_session_cookie_samesite(
+    app_env: str,
+    configured: SessionCookieSameSite | None,
+) -> SessionCookieSameSite:
+    if configured is not None:
+        return configured
+    if app_env.lower() in {"production", "prod"}:
+        return "none"
+    return "lax"
 
 
 settings = Settings()

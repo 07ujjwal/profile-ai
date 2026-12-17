@@ -17,7 +17,6 @@ const navItems = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Hook must be inside the component
   const { openAssistant } = useAIAssistant();
 
   const handleOpenAssistant = () => {
@@ -46,7 +45,7 @@ export default function Navbar() {
 
           <div>
             <p className="text-sm font-bold tracking-[0.2em] text-white">
-              NEON<span className="text-cyan-400">NEXUS</span>
+              UJJW<span className="text-cyan-400">AL.AI</span>
             </p>
             <p className="text-[9px] tracking-[0.25em] text-slate-500">
               DEVELOPER SYSTEM

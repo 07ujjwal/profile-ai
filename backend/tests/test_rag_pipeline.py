@@ -165,6 +165,7 @@ class RagPipelineTests(unittest.TestCase):
 
     def test_retrieval_filters_low_confidence_results(self) -> None:
         relevant = Document(page_content="relevant")
+        moderately_relevant = Document(page_content="moderately relevant")
         irrelevant = Document(page_content="irrelevant")
 
         class FakeSearchStore:
@@ -176,19 +177,23 @@ class RagPipelineTests(unittest.TestCase):
             ) -> list[tuple[Document, float]]:
                 self.query = query
                 self.k = k
-                return [(relevant, 0.8), (irrelevant, 0.1)]
+                return [
+                    (relevant, 0.8),
+                    (moderately_relevant, 0.18),
+                    (irrelevant, 0.1),
+                ]
 
         store = FakeSearchStore()
         with (
             patch.object(retriever, "get_vector_store", return_value=store),
-            patch.object(settings, "RAG_MIN_RELEVANCE_SCORE", 0.25),
-            patch.object(settings, "RAG_RETRIEVAL_K", 8),
+            patch.object(settings, "RAG_MIN_RELEVANCE_SCORE", 0.15),
+            patch.object(settings, "RAG_RETRIEVAL_K", 12),
         ):
             results = retriever.retrieve_documents("  portfolio query  ")
 
-        self.assertEqual(results, [relevant])
+        self.assertEqual(results, [relevant, moderately_relevant])
         self.assertEqual(store.query, "portfolio query")
-        self.assertEqual(store.k, 8)
+        self.assertEqual(store.k, 12)
 
     def test_follow_up_retrieval_query_uses_previous_topic(self) -> None:
         query = retriever.build_retrieval_query(

@@ -4,7 +4,7 @@ import "./globals.css";
 import AIAssistantProvider from "@/features/ai-assistant/components/ai-assistant-provider";
 
 export const metadata: Metadata = {
-  title: "NEON NEXUS | Portfolio",
+  title: "07Ujjwal.Ai | Portfolio",
   description: "AI-powered developer portfolio",
 };
 

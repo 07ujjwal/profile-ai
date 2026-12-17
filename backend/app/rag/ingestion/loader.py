@@ -55,9 +55,7 @@ class KnowledgeBaseLoader:
         return Document(
             page_content=(
                 f"Portfolio owner: {owner_name}.\n"
-                f"{owner_name} is the person this portfolio represents. "
-                "The portfolio documents the owner's projects, skills, "
-                "professional experience, education, and certifications."
+                f"{owner_name} is the person this portfolio represents."
             ),
             metadata={
                 "source": "profile",
