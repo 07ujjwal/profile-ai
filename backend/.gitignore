@@ -10,8 +10,6 @@ __pycache__/
 .env.*
 !.env.example
 
-# Vector database
-knowledge_base/chroma_db/
 
 # IDE
 .vscode/
