@@ -2,6 +2,17 @@
 name = "profile-rag-api"
 version = "1.0.0"
 requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn>=0.30,<1.0",
+    "httpx>=0.27,<1.0",
+    "pydantic-settings>=2.0,<3.0",
+    "python-dotenv>=1.0,<2.0",
+    "fastembed>=0.10,<0.11",
+    "groq>=0.13,<2.0",
+    "numpy>=1.26,<3.0",
+    "pypdf>=5.0,<7.0",
+]
 
 [tool.vercel]
 entrypoint = "rag_api.main:app"
