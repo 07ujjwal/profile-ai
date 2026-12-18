@@ -17,10 +17,25 @@ from app.core.admin_auth import (
     CSRF_SESSION_KEY,
     require_admin_csrf,
 )
-from app.core.config import resolve_session_cookie_samesite
+from app.core.config import (
+    parse_frontend_origins,
+    resolve_session_cookie_samesite,
+)
 
 
 class AdminAuthTests(unittest.TestCase):
+    def test_frontend_origins_are_parsed_from_comma_separated_env(self) -> None:
+        self.assertEqual(
+            parse_frontend_origins(
+                " http://localhost:3000/ , https://portfolio.example "
+            ),
+            ["http://localhost:3000", "https://portfolio.example"],
+        )
+
+    def test_frontend_origin_paths_are_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "without paths"):
+            parse_frontend_origins("https://portfolio.example/admin")
+
     def test_session_cookie_policy_supports_cross_site_production(self) -> None:
         self.assertEqual(
             resolve_session_cookie_samesite("production", None),

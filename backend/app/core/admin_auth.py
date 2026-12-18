@@ -3,18 +3,14 @@ import secrets
 
 from fastapi import HTTPException, Request, status
 
-from app.core.config import settings
+from app.core.config import parse_frontend_origins, settings
 
 
 ADMIN_SESSION_KEY = "admin_authenticated"
 CSRF_SESSION_KEY = "csrf_token"
 CSRF_HEADER = "X-CSRF-Token"
 
-ALLOWED_ORIGINS = [
-    origin.strip().rstrip("/")
-    for origin in settings.FRONTEND_ORIGINS.split(",")
-    if origin.strip()
-]
+ALLOWED_ORIGINS = parse_frontend_origins(settings.FRONTEND_ORIGINS)
 
 
 def require_trusted_origin(request: Request) -> None:

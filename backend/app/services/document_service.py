@@ -3,17 +3,11 @@ import hashlib
 import uuid
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.document import Document
-
-
-# Store uploaded PDFs inside backend/uploads
-UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def upload_document(
@@ -35,17 +29,13 @@ def upload_document(
         raise ValueError("This document has already been uploaded.")
 
     stored_filename = f"{uuid.uuid4().hex}.pdf"
-    file_path = UPLOAD_DIR / stored_filename
-
-    # Save PDF locally
-    file_path.write_bytes(file_content)
-
     document = Document(
         title=title,
         filename=filename,
         stored_filename=stored_filename,
-        file_path=str(file_path),
+        file_path=f"postgresql://documents/{stored_filename}",
         file_url=None,
+        file_data=file_content,
         file_type="application/pdf",
         file_size=len(file_content),
         checksum=checksum,
@@ -60,7 +50,6 @@ def upload_document(
         return document
     except Exception:
         db.rollback()
-        file_path.unlink(missing_ok=True)
         raise
 
 
@@ -74,17 +63,10 @@ def get_document_by_id(db: Session, document_id: int):
 
 
 def delete_document(db: Session, document: Document):
-    """Delete the PDF file and its metadata."""
-
-    file_path = Path(document.file_path)
-
+    """Delete the PDF bytes and metadata from PostgreSQL."""
     try:
         db.delete(document)
         db.commit()
     except Exception:
         db.rollback()
         raise
-
-    # Remove the physical file after successful database deletion
-    if file_path.is_file() and file_path.parent == UPLOAD_DIR:
-        file_path.unlink()

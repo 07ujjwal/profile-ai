@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, DateTime, Integer, String, Text
+from sqlalchemy import BigInteger, DateTime, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.database import Base
@@ -20,6 +20,7 @@ class Document(Base):
 
     file_path: Mapped[str] = mapped_column(String(1000), nullable=False)
     file_url: Mapped[str | None] = mapped_column(String(1000))
+    file_data: Mapped[bytes | None] = mapped_column(LargeBinary)
 
     file_type: Mapped[str] = mapped_column(
         String(50), default="application/pdf", nullable=False

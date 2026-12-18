@@ -2,6 +2,7 @@ import { API_BASE_URL, API_TIMEOUT_MS } from "./config";
 
 export interface ApiRequestInit extends RequestInit {
   timeoutMs?: number;
+  baseUrl?: string;
 }
 
 export class ApiError extends Error {
@@ -51,7 +52,14 @@ export async function apiRequest<T>(
   path: string,
   init: ApiRequestInit = {},
 ): Promise<T> {
-  const { timeoutMs = API_TIMEOUT_MS, ...requestInit } = init;
+  const {
+    timeoutMs = API_TIMEOUT_MS,
+    baseUrl = API_BASE_URL,
+    ...requestInit
+  } = init;
+  if (!baseUrl) {
+    throw new ApiError("The API base URL is not configured.");
+  }
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   const forwardAbort = () => controller.abort();
@@ -70,7 +78,7 @@ export async function apiRequest<T>(
   }
 
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       ...requestInit,
       headers,
       signal: controller.signal,

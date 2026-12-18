@@ -1,5 +1,10 @@
 # Profile AI — RAG-Powered Developer Portfolio
 
+> **Current deployment architecture:** the portfolio and RAG APIs now deploy
+> separately from `backend` and `rag-api`, with PostgreSQL-backed RAG storage.
+> Follow [DEPLOYMENT.md](./DEPLOYMENT.md) for current setup steps; this release
+> note describes the previous monolithic ChromaDB deployment.
+
 > An AI-enabled developer portfolio combining a modular Next.js experience with a FastAPI Retrieval-Augmented Generation (RAG) assistant. Visitors can explore portfolio information, ask questions grounded in indexed knowledge, and contact the portfolio owner through an email workflow.
 
 ![Release](https://img.shields.io/badge/release-1-blue) ![Frontend](https://img.shields.io/badge/frontend-Next.js%20%7C%20React%20%7C%20TypeScript-black) ![Backend](https://img.shields.io/badge/backend-FastAPI-009688) ![RAG](https://img.shields.io/badge/AI-RAG%20%7C%20LangChain-purple)
