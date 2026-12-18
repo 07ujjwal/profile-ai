@@ -60,8 +60,8 @@ export default function DocumentsManager({
   const handleUpload = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!file || busy) return;
-    if (file.size > 20 * 1024 * 1024) {
-      setError("PDF files must be 20 MB or smaller.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("PDF files must be 4 MB or smaller.");
       return;
     }
 
@@ -106,7 +106,7 @@ export default function DocumentsManager({
 
   const handleReindex = async () => {
     const confirmed = window.confirm(
-      "Rebuild the complete ChromaDB collection from current portfolio records, uploaded PDFs, and locally stored GitHub source? This replaces the existing collection.",
+      "Rebuild the RAG index from current portfolio records, uploaded PDFs, and public GitHub source? This replaces the existing index.",
     );
     if (!confirmed || busy) return;
 
@@ -156,7 +156,7 @@ export default function DocumentsManager({
             />
           </label>
           <label className="space-y-2 text-xs text-slate-400">
-            PDF file (max 20 MB)
+            PDF file (max 4 MB)
             <input
               required
               type="file"
@@ -176,7 +176,7 @@ export default function DocumentsManager({
 
         <div className="mt-5 flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-xs leading-5 text-amber-200/80">
-            Reindexing replaces the existing ChromaDB collection. It does not
+            Reindexing replaces the existing RAG index. It does not
             change the RAG prompt, embedding model, or retrieval settings.
           </p>
           <button
@@ -195,13 +195,19 @@ export default function DocumentsManager({
           </p>
         )}
         {ingestion && (
-          <div
-            role="status"
-            className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-4 text-xs text-emerald-200"
-          >
-            {ingestion.message} Loaded {ingestion.documents_loaded} documents,
-            created {ingestion.chunks_generated} chunks, and stored{" "}
-            {ingestion.vectors_stored} vectors.
+          <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-4 text-xs text-emerald-200">
+            <p role="status">
+              {ingestion.message} Loaded {ingestion.documents_loaded} documents,
+              created {ingestion.chunks_generated} chunks, and stored{" "}
+              {ingestion.vectors_stored} vectors.
+            </p>
+            {ingestion.warnings && ingestion.warnings.length > 0 && (
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-amber-200">
+                {ingestion.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </section>

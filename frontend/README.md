@@ -1,68 +1,60 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-## Profile API
+## API configuration
 
-The public portfolio reads projects, skills, experience, education, and
-certifications from the FastAPI backend. Chat and contact submissions use the
-same API client.
-
-Set `NEXT_PUBLIC_API_BASE_URL` in `frontend/.env.local` to the backend origin,
-for example:
+The frontend talks to two independent FastAPI deployments. Portfolio data,
+admin actions, PDF uploads, and contact submissions use the portfolio API.
+Chat uses the separate RAG API.
 
 ```env
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_RAG_API_BASE_URL=http://localhost:8001
 ```
 
-Local development defaults to `http://localhost:8000`. Production builds
-default to the deployed API at `https://profile-ai-1-d4wa.onrender.com`; set
-`NEXT_PUBLIC_API_BASE_URL` in Vercel to that API origin to make the deployment
-configuration explicit. Next.js reads this public variable at build time, so
-redeploy the frontend after changing it.
+Set both variables in the Vercel frontend project to the deployed portfolio
+API and RAG API origins. These public values are embedded at build time, so
+redeploy the frontend after changing them.
 
-The backend's default `FRONTEND_ORIGINS` allowlist includes local development
-origins (`http://localhost:3000` and `http://127.0.0.1:3000`) and the deployed
-frontend (`https://profile-ai-mauve.vercel.app`). If `FRONTEND_ORIGINS` is set
-in Render, it overrides the code default: set it to the comma-separated
-allowlist
-`http://localhost:3000,http://127.0.0.1:3000,https://profile-ai-mauve.vercel.app`
-and redeploy the backend. The backend uses this allowlist for both CORS and
-admin CSRF origin checks.
+Configure the frontend's production origin in both backend services'
+`FRONTEND_ORIGINS` environment variable. Include local origins for development
+as needed. `NEXT_PUBLIC_RAG_API_BASE_URL` is a URL, not a secret.
 
-The documents API is registered for authenticated admin use. Backend
-create/update/delete, document upload/delete, and ingestion operations require
-the admin session and CSRF token; document reads require the admin session.
-Do not remove these server-side checks.
+## Three Vercel projects
 
-Chat searches the active ChromaDB index, not the live API on every question.
-The rebuild loads structured PostgreSQL portfolio records, uploaded PDFs, and
-GitHub source files already downloaded to the backend. Run GitHub ingestion
-before rebuilding if repository files should be searchable. Portfolio record
-changes and PDF uploads do not automatically update the index: upload the PDF,
-then use the admin document panel's explicit rebuild action. It builds and
-activates a replacement ChromaDB collection. Each rebuild also indexes a
-minimal identity record using
-`PORTFOLIO_OWNER_NAME` (default `Ujjwal Kumar Singh`), so the assistant can say
-whose portfolio it represents without inventing biographical details.
+Create three separate Vercel projects from this repository and set their root
+directories to `frontend`, `backend`, and `rag-api`. The frontend project
+needs the two public API URL variables above.
 
-The RAG rebuild now stages a new Chroma collection and switches the active
-collection only after all chunks have been written. A failed rebuild leaves the
-previous index active. Embeddings are loaded once per backend worker. Retrieval
-uses the configured top-k and relevance floor (`RAG_RETRIEVAL_K`, default `12`;
-`RAG_MIN_RELEVANCE_SCORE`, default `0.15`). Tune the score floor against a
-representative set of portfolio questions before raising it.
-Optionally set a read-only Hugging Face `HF_TOKEN` in `backend/.env`; the backend
-uses it only when initializing the embedding model, for model downloads and
-Hub rate limits. It does not change embedding accuracy or need to be exposed to
-the frontend. Restart the backend after changing it.
+The portfolio API remains the only service connected to PostgreSQL. The RAG
+API accesses portfolio records, PDF bytes, the active index, and chat history
+through authenticated server-to-server calls; it does not need its own
+database connection. Apply the migration from the `backend` project before
+rebuilding the knowledge base:
 
-ChromaDB uses local persistent storage (`CHROMA_PERSIST_DIRECTORY`, default
-`./knowledge_base/chroma_db` under `backend`; an existing legacy location is
-preserved if present). Production must provide durable storage for that
-directory. The current local Chroma deployment is intended
-for a single backend instance; use a hosted/shared vector database before
-running multiple backend replicas. Staged and previous collections are kept
-to avoid disrupting in-flight reads; plan periodic cleanup after backing up
-the active collection.
+```powershell
+cd backend
+alembic upgrade head
+```
+
+Set `DATABASE_URL`, `PORTFOLIO_INTERNAL_API_TOKEN`, `RAG_API_URL`, and
+`RAG_API_TOKEN` on the portfolio API project. Set `PORTFOLIO_API_URL`,
+`PORTFOLIO_INTERNAL_API_TOKEN`, and `RAG_API_TOKEN` on the RAG API project.
+The matching token values must be identical across the two projects; keep
+them private and never add them to `NEXT_PUBLIC_*` variables. The RAG service
+needs `GROQ_API_KEY` for answer generation. Embeddings now run locally with
+FastEmbed and a public ONNX model, so Hugging Face inference credits and
+`HF_TOKEN` are not needed. `GITHUB_USERNAME` is required to include public
+GitHub repositories, while `GITHUB_TOKEN` is optional and helps with GitHub
+API rate limits.
+
+The admin documents panel uploads PDFs up to 4 MB and rebuilds the active
+index from portfolio records, stored PDFs, and public GitHub source. The build
+is staged in PostgreSQL and becomes active only after all chunks are stored;
+a failed rebuild preserves the prior index. Existing PDFs uploaded before
+the storage migration may have no database copy: those files are skipped with
+a warning during rebuild until they are re-uploaded. If GitHub's API rate limit
+is reached, GitHub source indexing is skipped with a warning while portfolio
+and PDF sources can still be indexed; configure `GITHUB_TOKEN` or retry later.
 
 ## Admin configuration
 
@@ -73,11 +65,8 @@ credentials are enabled (including development) and in production; the
 backend refuses to start without it in those cases so restarts do not
 invalidate admin sessions.
 `FRONTEND_ORIGINS` is a comma-separated allowlist for both CORS and CSRF origin
-checks. The backend default includes
-`http://localhost:3000,http://127.0.0.1:3000,https://profile-ai-mauve.vercel.app`.
-If `FRONTEND_ORIGINS` is configured in Render, set the same comma-separated
-value in that service's environment and redeploy; the environment setting
-overrides the code default.
+checks on the portfolio API. The RAG API also uses it to allow browser chat
+requests. Set the actual production frontend origin on both services.
 
 For cross-site admin requests, the backend defaults the session cookie to
 `SameSite=None` in production and `Lax` in development. Production cookies are

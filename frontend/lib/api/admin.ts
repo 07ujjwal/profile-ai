@@ -11,6 +11,7 @@ export interface KnowledgeBaseIngestionResult {
   chunks_generated: number;
   vectors_stored: number;
   message: string;
+  warnings?: string[];
 }
 
 interface AdminCredentials {

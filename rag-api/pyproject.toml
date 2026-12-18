@@ -1,0 +1,7 @@
+[project]
+name = "profile-rag-api"
+version = "1.0.0"
+requires-python = ">=3.12,<3.14"
+
+[tool.vercel]
+entrypoint = "rag_api.main:app"

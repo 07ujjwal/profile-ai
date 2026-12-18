@@ -12,6 +12,9 @@ __pycache__/
 venv/
 
 # ChromaDB
+/backend/knowledge_base/chroma_db/
+/backend/knowledge_base/github/raw/
+/backend/uploads/
 
 # OS files
 .DS_Store
