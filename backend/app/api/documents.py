@@ -24,7 +24,7 @@ router = APIRouter(
     dependencies=[Depends(require_admin)],
 )
 
-MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
+MAX_FILE_SIZE = 4 * 1024 * 1024
 
 
 # UPLOAD PDF
@@ -56,7 +56,7 @@ async def upload_document(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=413,
-            detail="PDF exceeds the 20 MB upload limit.",
+            detail="PDF exceeds the 4 MB upload limit.",
         )
 
     if not content.startswith(b"%PDF-"):

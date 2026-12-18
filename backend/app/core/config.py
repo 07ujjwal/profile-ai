@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,14 +13,6 @@ SessionCookieSameSite = Literal["lax", "strict", "none"]
 
 class Settings(BaseSettings):
 
-    # GitHub configuration
-    GITHUB_USERNAME: str
-    GITHUB_TOKEN: str | None = None
-
-    # LLM configuration
-    GROQ_API_KEY: str | None = None
-    HF_TOKEN: SecretStr | None = None
-
     # Application configuration
     APP_NAME: str = "Profile AI"
     APP_ENV: str = "development"
@@ -28,25 +21,15 @@ class Settings(BaseSettings):
         default="Ujjwal Kumar Singh",
         min_length=1,
     )
-    FRONTEND_ORIGINS: str = (
-        "https://profile-ai-mauve.vercel.app"
-    )
+    FRONTEND_ORIGINS: str = Field(min_length=1)
     SESSION_SECRET: str | None = None
     SESSION_COOKIE_SAMESITE: SessionCookieSameSite | None = None
     ADMIN_USERNAME: str | None = None
     ADMIN_PASSWORD: str | None = None
-
-    # RAG retrieval
-    RAG_RETRIEVAL_K: int = Field(default=12, ge=1, le=20)
-    RAG_MIN_RELEVANCE_SCORE: float = Field(
-        default=0.15,
-        ge=0.0,
-        le=1.0,
-    )
-
-    # RAG configuration
-    CHROMA_PERSIST_DIRECTORY: str = "./knowledge_base/chroma_db"
-    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    RAG_API_URL: str | None = None
+    RAG_API_TOKEN: SecretStr | None = None
+    PORTFOLIO_INTERNAL_API_TOKEN: SecretStr | None = None
+    RAG_EMBEDDING_DIMENSIONS: int = Field(default=384, ge=1)
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_ENV_FILE,
@@ -67,3 +50,30 @@ def resolve_session_cookie_samesite(
 
 
 settings = Settings()
+
+
+def parse_frontend_origins(origins: str) -> list[str]:
+    parsed_origins = []
+    for value in origins.split(","):
+        origin = value.strip().rstrip("/")
+        if not origin:
+            continue
+        parsed = urlsplit(origin)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.netloc
+            or parsed.path
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+        ):
+            raise ValueError(
+                "FRONTEND_ORIGINS must contain comma-separated origins "
+                "without paths, queries, or credentials."
+            )
+        parsed_origins.append(origin)
+
+    if not parsed_origins:
+        raise ValueError("FRONTEND_ORIGINS must include at least one origin.")
+    return list(dict.fromkeys(parsed_origins))
